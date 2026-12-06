@@ -13,13 +13,13 @@ public static class ProtocolRegistrationService
 
         using var protocolKey = Registry.CurrentUser.CreateSubKey(
             $@"Software\Classes\{ProtocolName}")
-            ?? throw new InvalidOperationException("Не удалось создать ключ протокола в реестре.");
+            ?? throw new InvalidOperationException("Could not create the protocol registry key.");
 
         protocolKey.SetValue(string.Empty, "URL:YouTube Downloader Protocol");
         protocolKey.SetValue("URL Protocol", string.Empty);
 
         using var commandKey = protocolKey.CreateSubKey(@"shell\open\command")
-            ?? throw new InvalidOperationException("Не удалось создать команду запуска протокола.");
+            ?? throw new InvalidOperationException("Could not create the protocol launch command.");
 
         commandKey.SetValue(string.Empty, command, RegistryValueKind.String);
     }
@@ -34,7 +34,7 @@ public static class ProtocolRegistrationService
             return "\"" + processPath + "\" \"%1\"";
         }
 
-        // Fallback для запуска через dotnet (например, в режиме разработки).
+        // Fallback for launching through dotnet (for example, during development).
         var appHostPath = Path.Combine(AppContext.BaseDirectory, "YoutubeMp3Downloader.exe");
         if (File.Exists(appHostPath))
             return "\"" + appHostPath + "\" \"%1\"";
@@ -47,6 +47,6 @@ public static class ProtocolRegistrationService
         }
 
         throw new InvalidOperationException(
-            "Не удалось определить путь к исполняемому файлу приложения для регистрации протокола.");
+            "Could not determine the application executable path for protocol registration.");
     }
 }
