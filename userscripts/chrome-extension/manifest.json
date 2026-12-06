@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube MP3 Downloader",
+  "version": "1.0.0",
+  "description": "Adds a button on YouTube watch pages to open the local YTDownloaderTool WPF application.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/watch*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
