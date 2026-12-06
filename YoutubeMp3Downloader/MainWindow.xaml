@@ -32,9 +32,25 @@
 
     <Border Background="White" CornerRadius="14" Padding="24" Margin="18">
         <StackPanel>
-            <TextBlock Text="YouTube MP3 Downloader"
-                       FontSize="22" FontWeight="Bold"
-                       Foreground="#172033" Margin="0,0,0,22"/>
+            <DockPanel LastChildFill="True" Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right"
+                        Content="?"
+                        Width="25" Height="25"
+                        Padding="0"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Foreground="#2563EB"
+                        Background="Transparent"
+                        BorderBrush="#2563EB"
+                        BorderThickness="1"
+                        ToolTip="About and version information"
+                        Click="VersionInfoButton_Click"
+                        Margin="12,0,0,0"/>
+                <TextBlock Text="YouTube MP3 Downloader"
+                           FontSize="22" FontWeight="Bold"
+                           Foreground="#172033"
+                           VerticalAlignment="Center"/>
+            </DockPanel>
 
             <TextBlock Text="Video URL"
                        FontSize="13" FontWeight="SemiBold"
