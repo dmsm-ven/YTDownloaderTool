@@ -11,7 +11,7 @@ public sealed class YtDlpService
     private const string DownloadProgressPrefix = "YT-DLP-DOWNLOAD:";
     private const string FinalFilePathPrefix = "YT-DLP-FINAL-PATH:";
     private static readonly Regex ProgressRegex =
-        new(@"(?<percent>\\d{1,3}(?:\\.\\d+)?)%", RegexOptions.Compiled);
+        new(@"(?<percent>\d{1,3}(?:\.\d+)?)%", RegexOptions.Compiled);
 
     public async Task<string> GetVideoTitleAsync(string url, CancellationToken cancellationToken)
     {
