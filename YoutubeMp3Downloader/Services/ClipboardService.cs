@@ -12,7 +12,7 @@ public sealed class ClipboardService
         }
         catch (Exception)
         {
-            // Буфер обмена может быть временно занят другим приложением.
+            // The clipboard may be temporarily locked by another application.
             return null;
         }
     }
