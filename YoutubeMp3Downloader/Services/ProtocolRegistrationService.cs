@@ -1,4 +1,5 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
+using System.IO;
 
 namespace YoutubeMp3Downloader.Services;
 
@@ -30,19 +31,19 @@ public static class ProtocolRegistrationService
             Path.GetFileNameWithoutExtension(processPath).Equals(
                 "YoutubeMp3Downloader", StringComparison.OrdinalIgnoreCase))
         {
-            return $"\\"{processPath}\\" \\"%1\\"";
+            return $"\\"{ processPath}\\" \\" % 1\\"";
         }
 
         // Fallback для запуска через dotnet (например, в режиме разработки).
         var appHostPath = Path.Combine(AppContext.BaseDirectory, "YoutubeMp3Downloader.exe");
         if (File.Exists(appHostPath))
-            return $"\\"{appHostPath}\\" \\"%1\\"";
+            return $"\\"{ appHostPath}\\" \\" % 1\\"";
 
         var entryAssemblyPath = System.Reflection.Assembly.GetEntryAssembly()?.Location;
         if (!string.IsNullOrWhiteSpace(entryAssemblyPath) && File.Exists(entryAssemblyPath))
         {
             var dotnetPath = processPath ?? "dotnet";
-            return $"\\"{dotnetPath}\\" \\"{entryAssemblyPath}\\" \\"%1\\"";
+            return $"\\"{ dotnetPath}\\" \\"{ entryAssemblyPath}\\" \\" % 1\\"";
         }
 
         throw new InvalidOperationException(
