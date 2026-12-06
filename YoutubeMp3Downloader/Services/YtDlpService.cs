@@ -1,4 +1,5 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
+using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -119,7 +120,7 @@ public sealed class YtDlpService
         }
 
         if (process.ExitCode != 0)
-            throw new InvalidOperationException("Не удалось скачать аудио. Проверьте доступность видео и наличие FFmpeg в C:\Tools\yt-dlp.");
+            throw new InvalidOperationException($"Не удалось скачать аудио. Проверьте доступность видео и наличие FFmpeg в {AppPaths.ToolsDirectory}.");
     }
 
     private static async Task ReadOutputAsync(

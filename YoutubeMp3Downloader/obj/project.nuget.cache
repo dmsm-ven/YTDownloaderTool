@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "loRpwN/SRLA=",
+  "success": true,
+  "projectFilePath": "D:\\Projects\\YTDownloaderTool\\YoutubeMp3Downloader\\YoutubeMp3Downloader.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\user\\.nuget\\packages\\communitytoolkit.mvvm\\8.4.2\\communitytoolkit.mvvm.8.4.2.nupkg.sha512"
+  ],
+  "logs": []
+}
