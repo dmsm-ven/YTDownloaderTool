@@ -13,6 +13,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ClipboardService _clipboardService;
     private CancellationTokenSource? _metadataCts;
     private CancellationTokenSource? _downloadCts;
+    private bool _autoDownloadOnNextMetadata;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDownload))]
@@ -55,6 +56,8 @@ public partial class MainViewModel : ObservableObject
     {
         if (VideoInputParser.TryParseArgument(startupArgument, out var startupUrl))
         {
+            _autoDownloadOnNextMetadata =
+                startupArgument!.StartsWith("youtube-downloader-pv:", StringComparison.OrdinalIgnoreCase);
             VideoUrl = startupUrl;
             return Task.CompletedTask;
         }
@@ -68,10 +71,12 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnVideoUrlChanged(string value)
     {
-        _ = LoadVideoInfoDebouncedAsync(value);
+        var autoDownload = _autoDownloadOnNextMetadata;
+        _autoDownloadOnNextMetadata = false;
+        _ = LoadVideoInfoDebouncedAsync(value, autoDownload);
     }
 
-    private async Task LoadVideoInfoDebouncedAsync(string url)
+    private async Task LoadVideoInfoDebouncedAsync(string url, bool autoDownload = false)
     {
         _metadataCts?.Cancel();
         _metadataCts?.Dispose();
@@ -109,6 +114,13 @@ public partial class MainViewModel : ObservableObject
 
             VideoTitle = title;
             StatusText = "Видео готово к скачиванию.";
+
+            if (autoDownload)
+            {
+                // Автозагрузка включается только при вызове через URL-протокол.
+                IsBusy = false;
+                await DownloadMp3Async();
+            }
         }
         catch (OperationCanceledException)
         {
