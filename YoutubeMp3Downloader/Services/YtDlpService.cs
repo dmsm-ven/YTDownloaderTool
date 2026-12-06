@@ -56,10 +56,10 @@ public sealed class YtDlpService
         }
         catch (JsonException)
         {
-            // Ниже вернём понятную ошибку, если yt-dlp не выдал ожидаемый JSON.
+            // Return a clear error below if yt-dlp did not produce the expected JSON.
         }
 
-        throw new InvalidOperationException("Не удалось получить название видео. Проверьте ссылку.");
+        throw new InvalidOperationException("Could not retrieve the video title. Please check the URL.");
     }
 
     public async Task<string> DownloadMp3Async(
@@ -111,12 +111,12 @@ public sealed class YtDlpService
 
         if (process.ExitCode != 0)
             throw new InvalidOperationException(
-                $"Не удалось скачать аудио. Проверьте доступность видео и наличие FFmpeg в {AppPaths.ToolsDirectory}.");
+                $"Could not download audio. Check that the video is available and FFmpeg is present in {AppPaths.ToolsDirectory}.");
 
         var finalFilePath = await stdoutTask ?? await stderrTask;
         if (string.IsNullOrWhiteSpace(finalFilePath))
             throw new InvalidOperationException(
-                "Скачивание завершилось, но yt-dlp не вернул путь к итоговому MP3-файлу.");
+                "The download completed, but yt-dlp did not return the path to the final MP3 file.");
 
         return finalFilePath;
     }
@@ -147,11 +147,11 @@ public sealed class YtDlpService
             if (line.Contains("[ExtractAudio]", StringComparison.OrdinalIgnoreCase) ||
                 line.Contains("Post-process", StringComparison.OrdinalIgnoreCase))
             {
-                progress.Report((null, "Конвертация аудио в MP3...", true));
+                progress.Report((null, "Converting audio to MP3...", true));
             }
             else if (line.Contains("Deleting original file", StringComparison.OrdinalIgnoreCase))
             {
-                progress.Report((null, "Завершение обработки...", true));
+                progress.Report((null, "Finishing up...", true));
             }
         }
 
@@ -175,7 +175,7 @@ public sealed class YtDlpService
             return;
         }
 
-        var details = new List<string> { "Загрузка аудио..." };
+        var details = new List<string> { "Downloading audio..." };
 
         if (fields.Length > 1 && !string.IsNullOrWhiteSpace(fields[1]) &&
             fields[1].Trim() != "未知")
@@ -187,7 +187,7 @@ public sealed class YtDlpService
         {
             var eta = fields[2].Trim().TrimEnd('%').Trim();
             if (!string.IsNullOrWhiteSpace(eta) && eta != "未知")
-                details.Add($"Осталось: {eta}");
+                details.Add($"Remaining: {eta}");
         }
 
         progress.Report((Math.Clamp(percent, 0, 100), string.Join(" · ", details), false));
@@ -202,7 +202,7 @@ public sealed class YtDlpService
         }
         catch
         {
-            // Процесс мог завершиться между проверкой и вызовом Kill.
+            // The process may have exited between the check and the Kill call.
         }
     }
 
@@ -224,6 +224,6 @@ public sealed class YtDlpService
         var lines = message.Split(Environment.NewLine,
             StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        return lines.LastOrDefault() ?? "yt-dlp завершился с ошибкой.";
+        return lines.LastOrDefault() ?? "yt-dlp exited with an error.";
     }
 }
