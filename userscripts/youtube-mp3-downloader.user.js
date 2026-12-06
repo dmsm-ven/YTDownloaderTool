@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube MP3 Downloader
 // @namespace    https://github.com/dmsm-ven/YTDownloaderTool
-// @version      1.1.1
+// @version      1.1.2
 // @description  Adds a download button next to YouTube voice search and opens the desktop downloader.
 // @match        https://www.youtube.com/watch*
 // @match        https://youtube.com/watch*
@@ -41,7 +41,9 @@
         // Replace the microphone SVG with a download icon.
         const svgHost = button.querySelector('svg');
         if (svgHost) {
-            svgHost.innerHTML = '<path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"></path>';
+            const downloadPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            downloadPath.setAttribute('d', 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z');
+            svgHost.replaceChildren(downloadPath);
         }
 
         const tooltip = downloadContainer.querySelector('tp-yt-paper-tooltip #tooltip');
