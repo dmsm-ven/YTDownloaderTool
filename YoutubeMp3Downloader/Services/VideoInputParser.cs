@@ -21,7 +21,7 @@ public static class VideoInputParser
             value = value[ProtocolPrefix.Length..].Trim();
             value = Uri.UnescapeDataString(value);
 
-            // Поддерживаем оба варианта:
+            // Support both formats:
             // youtube-downloader-pv://www.youtube.com/watch?v=VIDEO_ID
             // youtube-downloader-pv:https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DVIDEO_ID
             if (value.StartsWith("//", StringComparison.Ordinal))
