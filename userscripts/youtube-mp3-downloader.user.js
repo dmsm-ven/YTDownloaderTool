@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube MP3 Downloader
 // @namespace    https://github.com/dmsm-ven/YTDownloaderTool
-// @version      1.1.0
+// @version      1.1.1
 // @description  Adds a download button next to YouTube voice search and opens the desktop downloader.
 // @match        https://www.youtube.com/watch*
 // @match        https://youtube.com/watch*
@@ -74,7 +74,7 @@
 
     function checkForMicrophoneButton() {
         checkCount++;
-        console.log('[YouTube MP3 Downloader] Check #' + checkCount + ': looking for YouTube\\'s microphone button...');
+        console.log('[YouTube MP3 Downloader] Check #' + checkCount + ': looking for the microphone button...');
 
         if (document.getElementById(BUTTON_ID)) {
             console.log('[YouTube MP3 Downloader] Download button is already present. Stopping checks.');
