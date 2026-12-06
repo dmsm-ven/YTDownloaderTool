@@ -16,7 +16,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             MessageBox.Show(
-                $"Не удалось зарегистрировать протокол {ProtocolRegistrationService.ProtocolName}:\\n\\n{ex.Message}",
+                $"Не удалось зарегистрировать протокол {ProtocolRegistrationService.ProtocolName}:\n\n{ex.Message}",
                 "Регистрация протокола",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -25,7 +25,7 @@ public partial class App : Application
         if (!File.Exists(AppPaths.YtDlpPath))
         {
             MessageBox.Show(
-                $"Не найден yt-dlp.exe.\\n\\nОжидаемый путь:\\n{AppPaths.YtDlpPath}\\n\\nПроверьте расположение файла и запустите приложение повторно.",
+                $"Не найден yt-dlp.exe.\n\nОжидаемый путь:\n{AppPaths.YtDlpPath}\n\nПроверьте расположение файла и запустите приложение повторно.",
                 "Не найдена утилита yt-dlp",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -34,7 +34,7 @@ public partial class App : Application
             return;
         }
 
-        var window = new MainWindow
+        var window = new MainWindow(e.Args.FirstOrDefault())
         {
             DataContext = new MainViewModel(
                 new YtDlpService(),
@@ -43,8 +43,5 @@ public partial class App : Application
 
         MainWindow = window;
         window.Show();
-
-        if (e.Args.Length > 0)
-            window.SetStartupArgument(e.Args[0]);
     }
 }
