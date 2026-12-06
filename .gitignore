@@ -485,3 +485,12 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+
+# Explicit recursive .NET / Visual Studio build output exclusions.
+# These patterns also cover nested projects and folders.
+**/bin/
+**/obj/
+**/[Dd]ebug/
+**/[Rr]elease/
+**/.vs/
