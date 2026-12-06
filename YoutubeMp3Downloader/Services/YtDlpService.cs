@@ -9,8 +9,9 @@ namespace YoutubeMp3Downloader.Services;
 public sealed class YtDlpService
 {
     private const string DownloadProgressPrefix = "YT-DLP-DOWNLOAD:";
+    private const string FinalFilePathPrefix = "YT-DLP-FINAL-PATH:";
     private static readonly Regex ProgressRegex =
-        new(@"(?<percent>\d{1,3}(?:\.\d+)?)%", RegexOptions.Compiled);
+        new(@"(?<percent>\\d{1,3}(?:\\.\\d+)?)%", RegexOptions.Compiled);
 
     public async Task<string> GetVideoTitleAsync(string url, CancellationToken cancellationToken)
     {
@@ -61,7 +62,7 @@ public sealed class YtDlpService
         throw new InvalidOperationException("Не удалось получить название видео. Проверьте ссылку.");
     }
 
-    public async Task DownloadMp3Async(
+    public async Task<string> DownloadMp3Async(
         string url,
         IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress,
         CancellationToken cancellationToken)
@@ -81,6 +82,8 @@ public sealed class YtDlpService
         startInfo.ArgumentList.Add("--progress-template");
         startInfo.ArgumentList.Add(
             $"download:{DownloadProgressPrefix} %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s");
+        startInfo.ArgumentList.Add("--print");
+        startInfo.ArgumentList.Add($"after_move:{FinalFilePathPrefix}%(filepath)s");
         startInfo.ArgumentList.Add("--ffmpeg-location");
         startInfo.ArgumentList.Add(AppPaths.ToolsDirectory);
         startInfo.ArgumentList.Add("-P");
@@ -92,13 +95,13 @@ public sealed class YtDlpService
         using var process = new Process { StartInfo = startInfo };
         process.Start();
 
-        var outputTask = ReadOutputAsync(process.StandardOutput, progress, cancellationToken);
-        var errorTask = ReadOutputAsync(process.StandardError, progress, cancellationToken);
+        var stdoutTask = ReadOutputAsync(process.StandardOutput, progress, cancellationToken);
+        var stderrTask = ReadOutputAsync(process.StandardError, progress, cancellationToken);
 
         try
         {
             await process.WaitForExitAsync(cancellationToken);
-            await Task.WhenAll(outputTask, errorTask);
+            await Task.WhenAll(stdoutTask, stderrTask);
         }
         catch (OperationCanceledException)
         {
@@ -109,15 +112,31 @@ public sealed class YtDlpService
         if (process.ExitCode != 0)
             throw new InvalidOperationException(
                 $"Не удалось скачать аудио. Проверьте доступность видео и наличие FFmpeg в {AppPaths.ToolsDirectory}.");
+
+        var finalFilePath = await stdoutTask ?? await stderrTask;
+        if (string.IsNullOrWhiteSpace(finalFilePath))
+            throw new InvalidOperationException(
+                "Скачивание завершилось, но yt-dlp не вернул путь к итоговому MP3-файлу.");
+
+        return finalFilePath;
     }
 
-    private static async Task ReadOutputAsync(
+    private static async Task<string?> ReadOutputAsync(
         StreamReader reader,
         IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress,
         CancellationToken cancellationToken)
     {
+        string? finalFilePath = null;
+
         while (await reader.ReadLineAsync(cancellationToken) is { } line)
         {
+            var filePathIndex = line.IndexOf(FinalFilePathPrefix, StringComparison.Ordinal);
+            if (filePathIndex >= 0)
+            {
+                finalFilePath = line[(filePathIndex + FinalFilePathPrefix.Length)..].Trim().Trim('"');
+                continue;
+            }
+
             var progressIndex = line.IndexOf(DownloadProgressPrefix, StringComparison.Ordinal);
             if (progressIndex >= 0)
             {
@@ -135,6 +154,8 @@ public sealed class YtDlpService
                 progress.Report((null, "Завершение обработки...", true));
             }
         }
+
+        return finalFilePath;
     }
 
     private static void ReportDownloadProgress(
@@ -159,13 +180,14 @@ public sealed class YtDlpService
         if (fields.Length > 1 && !string.IsNullOrWhiteSpace(fields[1]) &&
             fields[1].Trim() != "未知")
         {
-            details.Add(fields[1].Trim());
+            details.Add(fields[1].Trim().TrimEnd('%'));
         }
 
-        if (fields.Length > 2 && !string.IsNullOrWhiteSpace(fields[2]) &&
-            fields[2].Trim() != "未知")
+        if (fields.Length > 2)
         {
-            details.Add($"осталось {fields[2].Trim()}");
+            var eta = fields[2].Trim().TrimEnd('%').Trim();
+            if (!string.IsNullOrWhiteSpace(eta) && eta != "未知")
+                details.Add($"Осталось: {eta}");
         }
 
         progress.Report((Math.Clamp(percent, 0, 100), string.Join(" · ", details), false));
