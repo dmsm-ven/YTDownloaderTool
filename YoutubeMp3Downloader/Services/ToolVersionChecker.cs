@@ -6,7 +6,7 @@ namespace YoutubeMp3Downloader.Services;
 public static class ToolVersionChecker
 {
     private const string YtDlpReleaseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest";
-    private const string FfmpegReleaseUrl = "https://github.com/FFmpeg/FFmpeg/releases";
+    private const string FfmpegReleaseUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/latest";
 
     public static async Task<string?> GetWarningsAsync(CancellationToken cancellationToken = default)
     {
