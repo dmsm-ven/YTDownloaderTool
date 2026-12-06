@@ -72,15 +72,24 @@ public partial class MainViewModel : ObservableObject
         var token = _metadataCts.Token;
 
         VideoTitle = string.Empty;
+        ProgressValue = 0;
+        ProgressText = string.Empty;
+
         if (!IsYouTubeUrl(url))
         {
+            IsBusy = false;
+            IsProgressIndeterminate = false;
             StatusText = string.IsNullOrWhiteSpace(url)
                 ? "Вставьте ссылку на видео YouTube."
                 : "Введите корректную ссылку YouTube.";
             return;
         }
 
+        // Показываем индикатор сразу, включая время debounce и получение Title.
+        IsBusy = true;
+        IsProgressIndeterminate = true;
         StatusText = "Получение информации о видео...";
+
         try
         {
             await Task.Delay(450, token);
@@ -104,6 +113,15 @@ public partial class MainViewModel : ObservableObject
             VideoTitle = string.Empty;
             StatusText = $"Не удалось получить видео: {ex.Message}";
         }
+        finally
+        {
+            // Не сбрасываем состояние, если уже выполняется запрос для новой ссылки.
+            if (!token.IsCancellationRequested)
+            {
+                IsBusy = false;
+                IsProgressIndeterminate = false;
+            }
+        }
     }
 
     [RelayCommand]
@@ -125,14 +143,16 @@ public partial class MainViewModel : ObservableObject
 
         IsBusy = true;
         ProgressValue = 0;
-        ProgressText = "0%";
-        IsProgressIndeterminate = false;
+        ProgressText = string.Empty;
+        IsProgressIndeterminate = true;
         StatusText = "Подготовка скачивания...";
 
-        var progress = new Progress<(double? Percent, string Message)>(report =>
+        var progress = new Progress<(double? Percent, string Message, bool IsIndeterminate)>(report =>
         {
-            ProgressValue = report.Percent ?? ProgressValue;
-            IsProgressIndeterminate = report.Percent is null;
+            if (report.Percent is not null)
+                ProgressValue = report.Percent.Value;
+
+            IsProgressIndeterminate = report.IsIndeterminate;
             ProgressText = report.Percent is null
                 ? string.Empty
                 : $"{report.Percent:0}%";
@@ -147,7 +167,7 @@ public partial class MainViewModel : ObservableObject
             ProgressValue = 100;
             ProgressText = "100%";
             IsProgressIndeterminate = false;
-            StatusText = $"Готово! Файл сохранён в папке «Загрузки».";
+            StatusText = "Готово! Файл сохранён в папке «Загрузки».";
             MessageBox.Show(
                 $"Скачивание завершено.\n\nПапка: {AppPaths.DownloadsDirectory}",
                 "Готово",
