@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         YouTube MP3 Downloader
 // @namespace    https://github.com/dmsm-ven/YTDownloaderTool
-// @version      1.1.2
-// @description  Adds a download button next to YouTube voice search and opens the desktop downloader.
+// @version      1.2.0
+// @description  Adds a standalone download button next to YouTube voice search and opens the desktop downloader.
 // @match        https://www.youtube.com/watch*
 // @match        https://youtube.com/watch*
 // @run-at       document-idle
@@ -24,37 +24,70 @@
             return false;
         }
 
-        // Clone YouTube's microphone control to inherit its current styling.
-        const downloadContainer = voiceButtonContainer.cloneNode(true);
+        // Build a standalone control instead of cloning YouTube's microphone button.
+        // This prevents inherited YouTube styles from collapsing or hiding the button.
+        const downloadContainer = document.createElement('div');
         downloadContainer.id = BUTTON_ID;
+        downloadContainer.setAttribute('style',
+            'display:inline-flex !important;' +
+            'align-items:center !important;' +
+            'justify-content:center !important;' +
+            'flex:0 0 40px !important;' +
+            'width:40px !important;' +
+            'min-width:40px !important;' +
+            'max-width:40px !important;' +
+            'height:40px !important;' +
+            'min-height:40px !important;' +
+            'max-height:40px !important;' +
+            'margin:0 0 0 8px !important;' +
+            'padding:0 !important;' +
+            'box-sizing:border-box !important;'
+        );
 
-        const button = downloadContainer.querySelector('button');
-        if (!button) {
-            console.log('[YouTube MP3 Downloader] Microphone container found, but its button element is not available yet.');
-            return false;
-        }
-
+        const button = document.createElement('button');
+        button.type = 'button';
         button.setAttribute('aria-label', 'Download audio with YouTube MP3 Downloader');
         button.setAttribute('title', 'Download audio');
-        button.removeAttribute('aria-pressed');
+        button.setAttribute('style',
+            'display:flex !important;' +
+            'align-items:center !important;' +
+            'justify-content:center !important;' +
+            'flex:0 0 40px !important;' +
+            'width:40px !important;' +
+            'min-width:40px !important;' +
+            'max-width:40px !important;' +
+            'height:40px !important;' +
+            'min-height:40px !important;' +
+            'max-height:40px !important;' +
+            'margin:0 !important;' +
+            'padding:0 !important;' +
+            'border:0 !important;' +
+            'border-radius:50% !important;' +
+            'background:#0f0f0f !important;' +
+            'color:#fff !important;' +
+            'box-shadow:none !important;' +
+            'cursor:pointer !important;' +
+            'box-sizing:border-box !important;' +
+            'appearance:none !important;' +
+            '-webkit-appearance:none !important;'
+        );
 
-        // Replace the microphone SVG with a download icon.
-        const svgHost = button.querySelector('svg');
-        if (svgHost) {
-            const downloadPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            downloadPath.setAttribute('d', 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z');
-            svgHost.replaceChildren(downloadPath);
-        }
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '22');
+        svg.setAttribute('height', '22');
+        svg.setAttribute('fill', 'currentColor');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.style.setProperty('display', 'block', 'important');
+        svg.style.setProperty('width', '22px', 'important');
+        svg.style.setProperty('height', '22px', 'important');
+        svg.style.setProperty('pointer-events', 'none', 'important');
 
-        const tooltip = downloadContainer.querySelector('tp-yt-paper-tooltip #tooltip');
-        if (tooltip) {
-            tooltip.textContent = 'Download audio';
-        }
-
-        const tooltipHost = downloadContainer.querySelector('tp-yt-paper-tooltip');
-        if (tooltipHost) {
-            tooltipHost.setAttribute('aria-label', 'Download audio');
-        }
+        const downloadPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        downloadPath.setAttribute('d', 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z');
+        svg.appendChild(downloadPath);
+        button.appendChild(svg);
+        downloadContainer.appendChild(button);
 
         button.addEventListener('click', (event) => {
             event.preventDefault();
