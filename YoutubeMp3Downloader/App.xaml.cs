@@ -16,8 +16,8 @@ public partial class App : Application
         catch (Exception ex)
         {
             MessageBox.Show(
-                $"Не удалось зарегистрировать протокол {ProtocolRegistrationService.ProtocolName}:\n\n{ex.Message}",
-                "Регистрация протокола",
+                $"Could not register the {ProtocolRegistrationService.ProtocolName} protocol:\n\n{ex.Message}",
+                "Protocol Registration",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
@@ -25,8 +25,8 @@ public partial class App : Application
         if (!File.Exists(AppPaths.YtDlpPath))
         {
             MessageBox.Show(
-                $"Не найден yt-dlp.exe.\n\nОжидаемый путь:\n{AppPaths.YtDlpPath}\n\nПроверьте расположение файла и запустите приложение повторно.",
-                "Не найдена утилита yt-dlp",
+                $"yt-dlp.exe was not found.\n\nExpected location:\n{AppPaths.YtDlpPath}\n\nCheck the file location and restart the application.",
+                "yt-dlp Not Found",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 
