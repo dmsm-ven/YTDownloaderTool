@@ -7,7 +7,7 @@ namespace YoutubeMp3Downloader;
 
 public partial class App : Application
 {
-    private void Application_Startup(object sender, StartupEventArgs e)
+    private async void Application_Startup(object sender, StartupEventArgs e)
     {
         try
         {
@@ -32,6 +32,23 @@ public partial class App : Application
 
             Shutdown();
             return;
+        }
+
+        try
+        {
+            var updateWarnings = await ToolVersionChecker.GetWarningsAsync();
+            if (!string.IsNullOrWhiteSpace(updateWarnings))
+            {
+                MessageBox.Show(
+                    updateWarnings,
+                    "Tool Updates Recommended",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+        catch
+        {
+            // Update checks are best-effort and must not block startup.
         }
 
         var window = new MainWindow(e.Args.FirstOrDefault())
