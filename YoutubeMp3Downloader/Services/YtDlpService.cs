@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -181,13 +181,6 @@ public sealed class YtDlpService
             fields[1].Trim() != "未知")
         {
             details.Add(fields[1].Trim().TrimEnd('%'));
-        }
-
-        if (fields.Length > 2)
-        {
-            var eta = fields[2].Trim().TrimEnd('%').Trim();
-            if (!string.IsNullOrWhiteSpace(eta) && eta != "未知")
-                details.Add($"Remaining: {eta}");
         }
 
         progress.Report((Math.Clamp(percent, 0, 100), string.Join(" · ", details), false));
