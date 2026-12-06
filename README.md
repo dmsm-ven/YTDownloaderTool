@@ -1,54 +1,34 @@
 # YouTube MP3 Downloader
 
-Простое WPF-приложение для Windows на .NET 10, C# и CommunityToolkit.Mvvm.
+Windows WPF app (.NET 10) that downloads YouTube audio as MP3 using yt-dlp and FFmpeg.
 
-## Требования
+## Requirements
 
 - Windows 10/11 x64
-- .NET 10 SDK (для сборки) или .NET 10 Desktop Runtime (для запуска опубликованной framework-dependent версии)
-- `yt-dlp.exe` по умолчанию: `C:\\Tools\\yt-dlp\\yt-dlp.exe`
-- `ffmpeg.exe` и `ffprobe.exe` в той же папке `C:\\Tools\\yt-dlp\\`
+- .NET 10 Desktop Runtime
+- `yt-dlp.exe`, `ffmpeg.exe` and `ffprobe.exe` in `C:\\Tools\\yt-dlp\\`
 
-При запуске приложение проверяет наличие `yt-dlp.exe`. Если файл не найден, выводится сообщение об ошибке и приложение закрывается.
+## Build
 
-## Сборка
-
-Откройте `YoutubeMp3Downloader.slnx` в Visual Studio 2026 с установленной поддержкой .NET 10 и WPF, либо выполните:
+Open `YoutubeMp3Downloader.slnx` in Visual Studio with .NET 10 and WPF support, or run:
 
 ```powershell
-dotnet restore
 dotnet build -c Release
 ```
 
-## Работа приложения
+## Usage
 
-1. При старте проверяется аргумент командной строки. Если передан YouTube URL или ID видео, он используется автоматически.
-2. Если аргумент не передан, проверяется буфер обмена. Если в нём находится ссылка YouTube, она подставляется автоматически.
-3. После ввода ссылки или ID приложение получает название видео.
-4. Нажмите «Скачать MP3».
-5. Файл сохраняется в `%USERPROFILE%\\Downloads`. После успешной загрузки Проводник открывает эту папку и выделяет созданный MP3-файл.
+Paste a YouTube URL or video ID and click **Download MP3**. Files are saved to your user's Downloads folder.
 
-## Запуск через URL-протокол
+The app also accepts YouTube URLs through the registered `youtube-downloader-pv:` protocol. The Tampermonkey userscript is in `userscripts/`.
 
-При каждом запуске приложение регистрирует пользовательский протокол `youtube-downloader-pv:` в разделе реестра:
+On startup, the app checks the yt-dlp version date (3-month threshold) and the FFmpeg executable's last-modified date (6-month threshold). Outdated tools trigger update notices; updates are manual.
 
-`HKEY_CURRENT_USER\\Software\\Classes\\youtube-downloader-pv`
+## Tool locations
 
-Администраторские права для регистрации не требуются.
+- yt-dlp: https://github.com/yt-dlp/yt-dlp/releases/latest
+- FFmpeg: https://github.com/FFmpeg/FFmpeg/releases
 
-Поддерживаемые примеры:
+Replace the executables in `C:\\Tools\\yt-dlp\\`.
 
-```text
-youtube-downloader-pv://www.youtube.com/watch?v=VIDEO_ID
-youtube-downloader-pv://youtu.be/VIDEO_ID
-youtube-downloader-pv:VIDEO_ID
-youtube-downloader-pv:https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DVIDEO_ID
-```
-
-Также приложение принимает обычную ссылку YouTube или ID видео в качестве аргумента командной строки. Для вызова из браузера можно использовать зарегистрированный URL-протокол; JavaScript-обработчик будет описан отдельно.
-
-Путь к yt-dlp задан в `Services/AppPaths.cs`. FFmpeg передаётся yt-dlp через `--ffmpeg-location`.
-
-## Примечание
-
-Приложение использует `yt-dlp` как отдельный процесс, не содержит встроенного загрузчика. Используйте его только для контента, который вы вправе скачивать, с учётом условий YouTube и прав правообладателей.
+Use this app only for content you are authorized to download.
