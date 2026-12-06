@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,7 +41,7 @@ public partial class MainViewModel : ObservableObject
     public bool CanDownload =>
         !IsBusy &&
         !string.IsNullOrWhiteSpace(VideoTitle) &&
-        IsYouTubeUrl(VideoUrl);
+        VideoInputParser.TryNormalizeYouTubeUrl(VideoUrl, out _);
 
     public MainViewModel(YtDlpService ytDlpService, ClipboardService clipboardService)
     {
@@ -50,11 +51,17 @@ public partial class MainViewModel : ObservableObject
         PropertyChanged += OnViewModelPropertyChanged;
     }
 
-    public Task InitializeAsync()
+    public Task InitializeAsync(string? startupArgument = null)
     {
+        if (VideoInputParser.TryParseArgument(startupArgument, out var startupUrl))
+        {
+            VideoUrl = startupUrl;
+            return Task.CompletedTask;
+        }
+
         var clipboardText = _clipboardService.GetText();
-        if (IsYouTubeUrl(clipboardText))
-            VideoUrl = clipboardText!;
+        if (VideoInputParser.TryNormalizeYouTubeUrl(clipboardText, out var clipboardUrl))
+            VideoUrl = clipboardUrl;
 
         return Task.CompletedTask;
     }
@@ -75,17 +82,19 @@ public partial class MainViewModel : ObservableObject
         ProgressValue = 0;
         ProgressText = string.Empty;
 
-        if (!IsYouTubeUrl(url))
+        if (!VideoInputParser.TryNormalizeYouTubeUrl(url, out var normalizedUrl))
         {
             IsBusy = false;
             IsProgressIndeterminate = false;
             StatusText = string.IsNullOrWhiteSpace(url)
                 ? "Вставьте ссылку на видео YouTube."
-                : "Введите корректную ссылку YouTube.";
+                : "Введите корректную ссылку или ID видео YouTube.";
             return;
         }
 
-        // Показываем индикатор сразу, включая время debounce и получение Title.
+        if (normalizedUrl != url)
+            VideoUrl = normalizedUrl;
+
         IsBusy = true;
         IsProgressIndeterminate = true;
         StatusText = "Получение информации о видео...";
@@ -93,9 +102,9 @@ public partial class MainViewModel : ObservableObject
         try
         {
             await Task.Delay(450, token);
-            var title = await _ytDlpService.GetVideoTitleAsync(url.Trim(), token);
+            var title = await _ytDlpService.GetVideoTitleAsync(normalizedUrl, token);
 
-            if (token.IsCancellationRequested || url != VideoUrl)
+            if (token.IsCancellationRequested || normalizedUrl != VideoUrl)
                 return;
 
             VideoTitle = title;
@@ -115,7 +124,6 @@ public partial class MainViewModel : ObservableObject
         }
         finally
         {
-            // Не сбрасываем состояние, если уже выполняется запрос для новой ссылки.
             if (!token.IsCancellationRequested)
             {
                 IsBusy = false;
@@ -161,15 +169,18 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
-            await _ytDlpService.DownloadMp3Async(
+            var downloadedFilePath = await _ytDlpService.DownloadMp3Async(
                 VideoUrl.Trim(), progress, _downloadCts.Token);
 
             ProgressValue = 100;
             ProgressText = "100%";
             IsProgressIndeterminate = false;
             StatusText = "Готово! Файл сохранён в папке «Загрузки».";
+
+            OpenDownloadedFileInExplorer(downloadedFilePath);
+
             MessageBox.Show(
-                $"Скачивание завершено.\n\nПапка: {AppPaths.DownloadsDirectory}",
+                $"Скачивание завершено.\\n\\nФайл: {Path.GetFileName(downloadedFilePath)}\\nПапка: {AppPaths.DownloadsDirectory}",
                 "Готово",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -191,22 +202,23 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    private static void OpenDownloadedFileInExplorer(string filePath)
+    {
+        var arguments = File.Exists(filePath)
+            ? $"/select,\\"{filePath}\\""
+            : $"\\"{AppPaths.DownloadsDirectory}\\"";
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "explorer.exe",
+            Arguments = arguments,
+            UseShellExecute = true
+        });
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(IsBusy) or nameof(VideoTitle) or nameof(VideoUrl))
             OnPropertyChanged(nameof(CanDownload));
-    }
-
-    private static bool IsYouTubeUrl(string? value)
-    {
-        if (!Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri))
-            return false;
-
-        var host = uri.Host.ToLowerInvariant();
-        return uri.Scheme is "http" or "https" &&
-               (host == "youtube.com" ||
-                host.EndsWith(".youtube.com", StringComparison.Ordinal) ||
-                host == "youtu.be" ||
-                host == "www.youtube-nocookie.com");
     }
 }
