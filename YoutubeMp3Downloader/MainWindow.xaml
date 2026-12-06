@@ -35,19 +35,19 @@
                        FontSize="22" FontWeight="Bold"
                        Foreground="#172033" Margin="0,0,0,22"/>
 
-            <TextBlock Text="Ссылка на видео"
+            <TextBlock Text="Video URL"
                        FontSize="13" FontWeight="SemiBold"
                        Foreground="#475569" Margin="0,0,0,7"/>
 
             <DockPanel LastChildFill="True">
                 <Button DockPanel.Dock="Right"
-                        Content="Вставить"
+                        Content="Paste"
                         Margin="8,0,0,0"
                         Background="#E8EEF9"
                         Foreground="#1E40AF"
                         Command="{Binding PasteUrlCommand}"/>
                 <TextBox Text="{Binding VideoUrl, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Вставьте ссылку на видео YouTube"/>
+                         ToolTip="Paste a YouTube video URL"/>
             </DockPanel>
 
             <Border Background="#F1F5F9" CornerRadius="8"
@@ -64,7 +64,7 @@
                 </StackPanel>
             </Border>
 
-            <Button Content="Скачать MP3"
+            <Button Content="Download MP3"
                     Command="{Binding DownloadMp3Command}"
                     IsEnabled="{Binding CanDownload}"
                     Background="#2563EB"
