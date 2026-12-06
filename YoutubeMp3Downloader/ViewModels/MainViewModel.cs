@@ -98,7 +98,12 @@ public partial class MainViewModel : ObservableObject
         }
 
         if (normalizedUrl != url)
+        {
+            // Сохраняем признак автоскачивания при повторном вызове после нормализации URL.
+            _autoDownloadOnNextMetadata = autoDownload;
             VideoUrl = normalizedUrl;
+            return;
+        }
 
         IsBusy = true;
         IsProgressIndeterminate = true;
@@ -192,7 +197,9 @@ public partial class MainViewModel : ObservableObject
             OpenDownloadedFileInExplorer(downloadedFilePath);
 
             MessageBox.Show(
-                $"Скачивание завершено.\\n\\nФайл: {Path.GetFileName(downloadedFilePath)}\\nПапка: {AppPaths.DownloadsDirectory}",
+                $"Скачивание завершено.{Environment.NewLine}{Environment.NewLine}" +
+                $"Файл: {Path.GetFileName(downloadedFilePath)}{Environment.NewLine}" +
+                $"Папка: {AppPaths.DownloadsDirectory}",
                 "Готово",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
