@@ -223,16 +223,17 @@ public partial class MainViewModel : ObservableObject
 
     private static void OpenDownloadedFileInExplorer(string filePath)
     {
-        var arguments = File.Exists(filePath)
-            ? $"/select,\\"{filePath}\\""
-            : $"\\"{AppPaths.DownloadsDirectory}\\"";
-
-        Process.Start(new ProcessStartInfo
+        var startInfo = new ProcessStartInfo
         {
             FileName = "explorer.exe",
-            Arguments = arguments,
             UseShellExecute = true
-        });
+        };
+
+        startInfo.ArgumentList.Add(File.Exists(filePath)
+            ? $"/select,{filePath}"
+            : AppPaths.DownloadsDirectory);
+
+        Process.Start(startInfo);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
