@@ -38,7 +38,7 @@ public partial class MainViewModel : ObservableObject
     private string progressText = string.Empty;
 
     [ObservableProperty]
-    private string statusText = "Вставьте ссылку на видео YouTube.";
+    private string statusText = "Paste a YouTube video URL.";
 
     public bool CanDownload =>
         !IsBusy &&
@@ -93,14 +93,14 @@ public partial class MainViewModel : ObservableObject
             IsBusy = false;
             IsProgressIndeterminate = false;
             StatusText = string.IsNullOrWhiteSpace(url)
-                ? "Вставьте ссылку на видео YouTube."
-                : "Введите корректную ссылку или ID видео YouTube.";
+                ? "Paste a YouTube video URL."
+                : "Enter a valid YouTube URL or video ID.";
             return;
         }
 
         if (normalizedUrl != url)
         {
-            // Сохраняем признак автоскачивания при повторном вызове после нормализации URL.
+            // Preserve the auto-download flag when the URL is normalized.
             _autoDownloadOnNextMetadata = autoDownload;
             VideoUrl = normalizedUrl;
             return;
@@ -108,7 +108,7 @@ public partial class MainViewModel : ObservableObject
 
         IsBusy = true;
         IsProgressIndeterminate = true;
-        StatusText = "Получение информации о видео...";
+        StatusText = "Getting video information...";
 
         try
         {
@@ -119,18 +119,18 @@ public partial class MainViewModel : ObservableObject
                 return;
 
             VideoTitle = title;
-            StatusText = "Видео готово к скачиванию.";
+            StatusText = "Video is ready to download.";
 
             if (autoDownload)
             {
-                // Автозагрузка включается только при вызове через URL-протокол.
+                // Auto-download is enabled only for URL protocol launches.
                 IsBusy = false;
                 await DownloadMp3Async();
             }
         }
         catch (OperationCanceledException)
         {
-            // Пользователь изменил ссылку — старый запрос больше не актуален.
+            // The URL changed, so this request is no longer relevant.
         }
         catch (Exception ex)
         {
@@ -138,7 +138,7 @@ public partial class MainViewModel : ObservableObject
                 return;
 
             VideoTitle = string.Empty;
-            StatusText = $"Не удалось получить видео: {ex.Message}";
+            StatusText = $"Failed to get video information: {ex.Message}";
         }
         finally
         {
@@ -171,7 +171,7 @@ public partial class MainViewModel : ObservableObject
         ProgressValue = 0;
         ProgressText = string.Empty;
         IsProgressIndeterminate = true;
-        StatusText = "Подготовка скачивания...";
+        StatusText = "Preparing download...";
 
         var progress = new Progress<(double? Percent, string Message, bool IsIndeterminate)>(report =>
         {
@@ -193,26 +193,26 @@ public partial class MainViewModel : ObservableObject
             ProgressValue = 100;
             ProgressText = "100%";
             IsProgressIndeterminate = false;
-            StatusText = "Готово! Файл сохранён в папке «Загрузки».";
+            StatusText = "Done! The file has been saved to your Downloads folder.";
 
             OpenDownloadedFileInExplorer(downloadedFilePath);
 
             MessageBox.Show(
-                $"Скачивание завершено.{Environment.NewLine}{Environment.NewLine}" +
-                $"Файл: {Path.GetFileName(downloadedFilePath)}{Environment.NewLine}" +
-                $"Папка: {AppPaths.DownloadsDirectory}",
-                "Готово",
+                $"Download completed.{Environment.NewLine}{Environment.NewLine}" +
+                $"File: {Path.GetFileName(downloadedFilePath)}{Environment.NewLine}" +
+                $"Folder: {AppPaths.DownloadsDirectory}",
+                "Completed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Скачивание отменено.";
+            StatusText = "Download canceled.";
         }
         catch (Exception ex)
         {
-            StatusText = $"Ошибка скачивания: {ex.Message}";
-            MessageBox.Show(ex.Message, "Ошибка скачивания",
+            StatusText = $"Download error: {ex.Message}";
+            MessageBox.Show(ex.Message, "Download Error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
