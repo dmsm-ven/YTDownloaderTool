@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube MP3 Downloader
 // @namespace    https://github.com/dmsm-ven/YTDownloaderTool
-// @version      1.0.0
+// @version      1.1.0
 // @description  Adds a download button next to YouTube voice search and opens the desktop downloader.
 // @match        https://www.youtube.com/watch*
 // @match        https://youtube.com/watch*
@@ -14,27 +14,31 @@
 
     const BUTTON_ID = 'youtube-mp3-downloader-button';
     const PROTOCOL = 'youtube-downloader-pv:';
+    const CHECK_INTERVAL_MS = 3000;
+
+    let checkCount = 0;
 
     function createDownloadButton() {
         const voiceButtonContainer = document.querySelector('#voice-search-button');
         if (!voiceButtonContainer || document.getElementById(BUTTON_ID)) {
-            return;
+            return false;
         }
 
-        // Clone YouTube's own microphone control to inherit the exact current button styling.
+        // Clone YouTube's microphone control to inherit its current styling.
         const downloadContainer = voiceButtonContainer.cloneNode(true);
         downloadContainer.id = BUTTON_ID;
 
         const button = downloadContainer.querySelector('button');
         if (!button) {
-            return;
+            console.log('[YouTube MP3 Downloader] Microphone container found, but its button element is not available yet.');
+            return false;
         }
 
         button.setAttribute('aria-label', 'Download audio with YouTube MP3 Downloader');
         button.setAttribute('title', 'Download audio');
         button.removeAttribute('aria-pressed');
 
-        // Replace the microphone SVG with a download-arrow SVG.
+        // Replace the microphone SVG with a download icon.
         const svgHost = button.querySelector('svg');
         if (svgHost) {
             svgHost.innerHTML = '<path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"></path>';
@@ -44,6 +48,7 @@
         if (tooltip) {
             tooltip.textContent = 'Download audio';
         }
+
         const tooltipHost = downloadContainer.querySelector('tp-yt-paper-tooltip');
         if (tooltipHost) {
             tooltipHost.setAttribute('aria-label', 'Download audio');
@@ -58,16 +63,34 @@
                 return;
             }
 
-            // Encoding the complete URL keeps &, ?, and other URL characters intact.
+            // Encoding the complete URL preserves &, ?, and other URL characters.
             window.location.href = PROTOCOL + encodeURIComponent(currentUrl);
         });
 
         voiceButtonContainer.insertAdjacentElement('afterend', downloadContainer);
+        console.log('[YouTube MP3 Downloader] Download button added next to the microphone button.');
+        return true;
     }
 
-    // YouTube is a SPA: the masthead and watch URL can change without a full page reload.
-    const observer = new MutationObserver(() => createDownloadButton());
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    function checkForMicrophoneButton() {
+        checkCount++;
+        console.log('[YouTube MP3 Downloader] Check #' + checkCount + ': looking for YouTube\\'s microphone button...');
 
-    createDownloadButton();
+        if (document.getElementById(BUTTON_ID)) {
+            console.log('[YouTube MP3 Downloader] Download button is already present. Stopping checks.');
+            return;
+        }
+
+        if (createDownloadButton()) {
+            console.log('[YouTube MP3 Downloader] Microphone button found after ' + checkCount + ' check(s). Stopping checks.');
+            return;
+        }
+
+        console.log('[YouTube MP3 Downloader] Microphone button not found. Retrying in ' + (CHECK_INTERVAL_MS / 1000) + ' seconds.');
+        window.setTimeout(checkForMicrophoneButton, CHECK_INTERVAL_MS);
+    }
+
+    // Wait three seconds after page load before the first check.
+    console.log('[YouTube MP3 Downloader] Script loaded. First microphone-button check in 3 seconds.');
+    window.setTimeout(checkForMicrophoneButton, CHECK_INTERVAL_MS);
 })();
