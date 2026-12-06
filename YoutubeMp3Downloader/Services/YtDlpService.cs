@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -7,6 +8,7 @@ namespace YoutubeMp3Downloader.Services;
 
 public sealed class YtDlpService
 {
+    private const string DownloadProgressPrefix = "YT-DLP-DOWNLOAD:";
     private static readonly Regex ProgressRegex =
         new(@"(?<percent>\d{1,3}(?:\.\d+)?)%", RegexOptions.Compiled);
 
@@ -31,16 +33,7 @@ public sealed class YtDlpService
         }
         catch (OperationCanceledException)
         {
-            try
-            {
-                if (!process.HasExited)
-                    process.Kill(entireProcessTree: true);
-            }
-            catch
-            {
-                // Процесс мог завершиться между проверкой и вызовом Kill.
-            }
-
+            TryKillProcess(process);
             throw;
         }
 
@@ -70,7 +63,7 @@ public sealed class YtDlpService
 
     public async Task DownloadMp3Async(
         string url,
-        IProgress<(double? Percent, string Message)> progress,
+        IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress,
         CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(AppPaths.DownloadsDirectory);
@@ -85,6 +78,9 @@ public sealed class YtDlpService
         startInfo.ArgumentList.Add("--no-colors");
         startInfo.ArgumentList.Add("--no-playlist");
         startInfo.ArgumentList.Add("--progress");
+        startInfo.ArgumentList.Add("--progress-template");
+        startInfo.ArgumentList.Add(
+            $"download:{DownloadProgressPrefix} %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s");
         startInfo.ArgumentList.Add("--ffmpeg-location");
         startInfo.ArgumentList.Add(AppPaths.ToolsDirectory);
         startInfo.ArgumentList.Add("-P");
@@ -106,45 +102,85 @@ public sealed class YtDlpService
         }
         catch (OperationCanceledException)
         {
-            try
-            {
-                if (!process.HasExited)
-                    process.Kill(entireProcessTree: true);
-            }
-            catch
-            {
-                // Процесс мог завершиться между проверкой и вызовом Kill.
-            }
-
+            TryKillProcess(process);
             throw;
         }
 
         if (process.ExitCode != 0)
-            throw new InvalidOperationException($"Не удалось скачать аудио. Проверьте доступность видео и наличие FFmpeg в {AppPaths.ToolsDirectory}.");
+            throw new InvalidOperationException(
+                $"Не удалось скачать аудио. Проверьте доступность видео и наличие FFmpeg в {AppPaths.ToolsDirectory}.");
     }
 
     private static async Task ReadOutputAsync(
         StreamReader reader,
-        IProgress<(double? Percent, string Message)> progress,
+        IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress,
         CancellationToken cancellationToken)
     {
         while (await reader.ReadLineAsync(cancellationToken) is { } line)
         {
-            var match = ProgressRegex.Match(line);
-            if (match.Success &&
-                double.TryParse(match.Groups["percent"].Value,
-                    System.Globalization.NumberStyles.Number,
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    out var percent))
+            var progressIndex = line.IndexOf(DownloadProgressPrefix, StringComparison.Ordinal);
+            if (progressIndex >= 0)
             {
-                progress.Report((Math.Clamp(percent, 0, 100), "Загрузка аудио..."));
+                ReportDownloadProgress(line[(progressIndex + DownloadProgressPrefix.Length)..], progress);
+                continue;
             }
-            else if (line.Contains("ExtractAudio", StringComparison.OrdinalIgnoreCase) ||
-                     line.Contains("Destination", StringComparison.OrdinalIgnoreCase) ||
-                     line.Contains("Post-process", StringComparison.OrdinalIgnoreCase))
+
+            if (line.Contains("[ExtractAudio]", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Post-process", StringComparison.OrdinalIgnoreCase))
             {
-                progress.Report((null, "Обработка аудио..."));
+                progress.Report((null, "Конвертация аудио в MP3...", true));
             }
+            else if (line.Contains("Deleting original file", StringComparison.OrdinalIgnoreCase))
+            {
+                progress.Report((null, "Завершение обработки...", true));
+            }
+        }
+    }
+
+    private static void ReportDownloadProgress(
+        string progressData,
+        IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress)
+    {
+        var fields = progressData.Split('|');
+        var percentMatch = ProgressRegex.Match(fields[0]);
+
+        if (!percentMatch.Success ||
+            !double.TryParse(
+                percentMatch.Groups["percent"].Value,
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out var percent))
+        {
+            return;
+        }
+
+        var details = new List<string> { "Загрузка аудио..." };
+
+        if (fields.Length > 1 && !string.IsNullOrWhiteSpace(fields[1]) &&
+            fields[1].Trim() != "未知")
+        {
+            details.Add(fields[1].Trim());
+        }
+
+        if (fields.Length > 2 && !string.IsNullOrWhiteSpace(fields[2]) &&
+            fields[2].Trim() != "未知")
+        {
+            details.Add($"осталось {fields[2].Trim()}");
+        }
+
+        progress.Report((Math.Clamp(percent, 0, 100), string.Join(" · ", details), false));
+    }
+
+    private static void TryKillProcess(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+                process.Kill(entireProcessTree: true);
+        }
+        catch
+        {
+            // Процесс мог завершиться между проверкой и вызовом Kill.
         }
     }
 
