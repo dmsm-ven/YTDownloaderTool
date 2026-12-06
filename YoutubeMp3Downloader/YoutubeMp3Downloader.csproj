@@ -4,7 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <Nullable>enable</Nullable>\n    <CodePage>65001</CodePage>
+    <Nullable>enable</Nullable>
+    <CodePage>65001</CodePage>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>YoutubeMp3Downloader</RootNamespace>
     <AssemblyName>YoutubeMp3Downloader</AssemblyName>

@@ -198,7 +198,7 @@ public partial class MainViewModel : ObservableObject
             OpenDownloadedFileInExplorer(downloadedFilePath);
 
             MessageBox.Show(
-                $"Download completed.\n\nFile: {Path.GetFileName(downloadedFilePath)}\nFolder: {AppPaths.DownloadsDirectory}",
+                $"Download completed.\\n\\nFile: {Path.GetFileName(downloadedFilePath)}\\nFolder: {AppPaths.DownloadsDirectory}",
                 "Download Completed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
