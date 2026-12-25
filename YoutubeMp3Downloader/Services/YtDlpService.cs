@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -72,9 +72,29 @@ public sealed class YtDlpService
         IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress,
         CancellationToken cancellationToken)
     {
+        try
+        {
+            // Prefer an unauthenticated request. YouTube cookies are only used
+            // when YouTube explicitly requires the user to sign in.
+            return await DownloadMp3AttemptAsync(url, progress, cancellationToken, useCookies: false);
+        }
+        catch (InvalidOperationException ex) when (
+            File.Exists(AppPaths.CookiesPath) && IsBotCheckError(ex.Message))
+        {
+            progress.Report((null, "YouTube requires authentication. Retrying with saved cookies...", true));
+            return await DownloadMp3AttemptAsync(url, progress, cancellationToken, useCookies: true);
+        }
+    }
+
+    private async Task<string> DownloadMp3AttemptAsync(
+        string url,
+        IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress,
+        CancellationToken cancellationToken,
+        bool useCookies)
+    {
         Directory.CreateDirectory(AppPaths.DownloadsDirectory);
 
-        var startInfo = CreateStartInfo();
+        var startInfo = CreateStartInfo(useCookies);
         startInfo.ArgumentList.Add("--extract-audio");
         startInfo.ArgumentList.Add("--audio-format");
         startInfo.ArgumentList.Add("mp3");
@@ -100,8 +120,9 @@ public sealed class YtDlpService
         using var process = new Process { StartInfo = startInfo };
         process.Start();
 
+        var stdout = new StringBuilder();
         var stderr = new StringBuilder();
-        var stdoutTask = ReadOutputAsync(process.StandardOutput, progress, cancellationToken);
+        var stdoutTask = ReadOutputAsync(process.StandardOutput, progress, cancellationToken, stdout);
         var stderrTask = ReadOutputAsync(process.StandardError, progress, cancellationToken, stderr);
 
         try
@@ -118,7 +139,8 @@ public sealed class YtDlpService
         if (process.ExitCode != 0)
             throw new InvalidOperationException(
                 GetUsefulError(stderr.ToString(),
-                    $"Could not download audio. Check that the video is available and FFmpeg is present in {AppPaths.ToolsDirectory}."));
+                    GetUsefulError(stdout.ToString(),
+                        $"Could not download audio. Check that the video is available and FFmpeg is present in {AppPaths.ToolsDirectory}.")));
 
         var finalFilePath = await stdoutTask ?? await stderrTask;
         if (string.IsNullOrWhiteSpace(finalFilePath))
@@ -209,7 +231,7 @@ public sealed class YtDlpService
         }
     }
 
-    private static ProcessStartInfo CreateStartInfo()
+    private static ProcessStartInfo CreateStartInfo(bool useCookies = false)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -229,7 +251,7 @@ public sealed class YtDlpService
         startInfo.ArgumentList.Add("ejs:github");
 
         // Cookies are optional and remain outside the repository.
-        if (File.Exists(AppPaths.CookiesPath))
+        if (useCookies && File.Exists(AppPaths.CookiesPath))
         {
             startInfo.ArgumentList.Add("--cookies");
             startInfo.ArgumentList.Add(AppPaths.CookiesPath);
@@ -237,6 +259,11 @@ public sealed class YtDlpService
 
         return startInfo;
     }
+
+    private static bool IsBotCheckError(string message) =>
+        message.Contains("not a bot", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("sign in to confirm", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("confirm you're not a bot", StringComparison.OrdinalIgnoreCase);
 
     private static string GetUsefulError(string stderr, string stdout)
     {
