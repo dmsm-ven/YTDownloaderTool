@@ -159,6 +159,13 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void CopyStatusText()
+    {
+        if (!string.IsNullOrWhiteSpace(StatusText))
+            Clipboard.SetText(StatusText);
+    }
+
+    [RelayCommand]
     private async Task DownloadMp3Async()
     {
         if (!CanDownload)
