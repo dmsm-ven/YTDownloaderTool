@@ -106,12 +106,32 @@
                              IsIndeterminate="{Binding IsProgressIndeterminate}"/>
             </StackPanel>
 
-            <TextBlock Text="{Binding StatusText}"
+            <DockPanel LastChildFill="True"
                        Visibility="{Binding IsBusy, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
-                       Foreground="#64748B"
-                       FontSize="12"
-                       TextWrapping="Wrap"
-                       Margin="0,14,0,0"/>
+                       Margin="0,14,0,0">
+                <Button DockPanel.Dock="Right"
+                        Content="COPY TEXT"
+                        Command="{Binding CopyStatusTextCommand}"
+                        Margin="8,0,0,0"
+                        Padding="12,7"
+                        FontSize="11"
+                        Background="#E8EEF9"
+                        Foreground="#1E40AF"
+                        ToolTip="Copy the status or error text to clipboard"/>
+                <TextBox Text="{Binding StatusText}"
+                         IsReadOnly="True"
+                         TextWrapping="Wrap"
+                         AcceptsReturn="True"
+                         IsReadOnlyCaretVisible="True"
+                         VerticalContentAlignment="Top"
+                         MinHeight="42"
+                         MaxHeight="110"
+                         FontSize="12"
+                         Foreground="#475569"
+                         Background="#F8FAFC"
+                         BorderBrush="#E2E8F0"
+                         VerticalScrollBarVisibility="Auto"/>
+            </DockPanel>
         </StackPanel>
     </Border>
 </Window>
