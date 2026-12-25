@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -18,6 +19,7 @@ public sealed class YtDlpService
         var startInfo = CreateStartInfo();
         startInfo.ArgumentList.Add("--dump-single-json");
         startInfo.ArgumentList.Add("--skip-download");
+        startInfo.ArgumentList.Add("--ignore-no-formats-error");
         startInfo.ArgumentList.Add("--no-warnings");
         startInfo.ArgumentList.Add("--no-playlist");
         startInfo.ArgumentList.Add(url);
@@ -59,7 +61,10 @@ public sealed class YtDlpService
             // Return a clear error below if yt-dlp did not produce the expected JSON.
         }
 
-        throw new InvalidOperationException("Could not retrieve the video title. Please check the URL.");
+        throw new InvalidOperationException(
+            string.IsNullOrWhiteSpace(stderr)
+                ? "Could not retrieve the video title. Please check the URL."
+                : GetUsefulError(stderr, stdout));
     }
 
     public async Task<string> DownloadMp3Async(
@@ -95,8 +100,9 @@ public sealed class YtDlpService
         using var process = new Process { StartInfo = startInfo };
         process.Start();
 
+        var stderr = new StringBuilder();
         var stdoutTask = ReadOutputAsync(process.StandardOutput, progress, cancellationToken);
-        var stderrTask = ReadOutputAsync(process.StandardError, progress, cancellationToken);
+        var stderrTask = ReadOutputAsync(process.StandardError, progress, cancellationToken, stderr);
 
         try
         {
@@ -111,7 +117,8 @@ public sealed class YtDlpService
 
         if (process.ExitCode != 0)
             throw new InvalidOperationException(
-                $"Could not download audio. Check that the video is available and FFmpeg is present in {AppPaths.ToolsDirectory}.");
+                GetUsefulError(stderr.ToString(),
+                    $"Could not download audio. Check that the video is available and FFmpeg is present in {AppPaths.ToolsDirectory}."));
 
         var finalFilePath = await stdoutTask ?? await stderrTask;
         if (string.IsNullOrWhiteSpace(finalFilePath))
@@ -124,12 +131,15 @@ public sealed class YtDlpService
     private static async Task<string?> ReadOutputAsync(
         StreamReader reader,
         IProgress<(double? Percent, string Message, bool IsIndeterminate)> progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        StringBuilder? capturedOutput = null)
     {
         string? finalFilePath = null;
 
         while (await reader.ReadLineAsync(cancellationToken) is { } line)
         {
+            capturedOutput?.AppendLine(line);
+
             var filePathIndex = line.IndexOf(FinalFilePathPrefix, StringComparison.Ordinal);
             if (filePathIndex >= 0)
             {
