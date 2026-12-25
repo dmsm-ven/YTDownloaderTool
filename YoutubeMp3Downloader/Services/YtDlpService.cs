@@ -199,17 +199,34 @@ public sealed class YtDlpService
         }
     }
 
-    private static ProcessStartInfo CreateStartInfo() => new()
+    private static ProcessStartInfo CreateStartInfo()
     {
-        FileName = AppPaths.YtDlpPath,
-        WorkingDirectory = AppPaths.ToolsDirectory,
-        UseShellExecute = false,
-        CreateNoWindow = true,
-        RedirectStandardOutput = true,
-        RedirectStandardError = true,
-        StandardOutputEncoding = System.Text.Encoding.UTF8,
-        StandardErrorEncoding = System.Text.Encoding.UTF8
-    };
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = AppPaths.YtDlpPath,
+            WorkingDirectory = AppPaths.ToolsDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8
+        };
+
+        // YouTube's current player checks require yt-dlp's EJS challenge scripts.
+        // Deno must be installed separately and available on PATH.
+        startInfo.ArgumentList.Add("--remote-components");
+        startInfo.ArgumentList.Add("ejs:github");
+
+        // Cookies are optional and remain outside the repository.
+        if (File.Exists(AppPaths.CookiesPath))
+        {
+            startInfo.ArgumentList.Add("--cookies");
+            startInfo.ArgumentList.Add(AppPaths.CookiesPath);
+        }
+
+        return startInfo;
+    }
 
     private static string GetUsefulError(string stderr, string stdout)
     {
